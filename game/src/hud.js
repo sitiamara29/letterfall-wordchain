@@ -2,76 +2,111 @@ import { CONFIG } from './config.js';
 import { getSharedLettersCount } from './words.js';
 
 export function renderHUD(ctx, gameState, currentTypedBuffer) {
-  const panelX = CONFIG.CANVAS_WIDTH - 260;
+  const panelX = CONFIG.RIVER_X + CONFIG.RIVER_WIDTH + 20; // 680
   const panelY = 20;
-  const panelW = 240;
-  const panelH = 490;
+  const panelW = CONFIG.CANVAS_WIDTH - panelX - 20; // 260
+  const panelH = CONFIG.CANVAS_HEIGHT - 40; // 500
 
   // HUD Background Panel
-  ctx.fillStyle = CONFIG.COLOR_PANEL;
+  ctx.fillStyle = 'rgba(19, 28, 56, 0.95)';
   ctx.strokeStyle = CONFIG.COLOR_PANEL_BORDER;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(panelX, panelY, panelW, panelH, 10);
+  ctx.roundRect(panelX, panelY, panelW, panelH, 12);
   ctx.fill();
   ctx.stroke();
 
-  // --- SCORE & STATS ---
-  ctx.fillStyle = CONFIG.COLOR_GOLD;
-  ctx.font = 'bold 13px system-ui, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('LETTERFALL HUD', panelX + 20, panelY + 28);
-
+  // --- SCORE ---
   ctx.fillStyle = CONFIG.COLOR_MUTED;
   ctx.font = '12px system-ui, sans-serif';
-  ctx.fillText('SCORE', panelX + 20, panelY + 65);
+  ctx.textAlign = 'left';
+  ctx.fillText('SCORE', panelX + 20, panelY + 35);
 
   ctx.fillStyle = CONFIG.COLOR_TEXT;
   ctx.font = 'bold 28px system-ui, sans-serif';
-  ctx.fillText(gameState.score.toLocaleString(), panelX + 20, panelY + 98);
+  const scoreVal = typeof gameState.score === 'number' && !isNaN(gameState.score) ? gameState.score : 0;
+  ctx.fillText(scoreVal.toLocaleString(), panelX + 20, panelY + 68);
 
-  // Multiplier badge if > 1
-  if (gameState.multiplier > 1) {
+  // Multiplier Badge
+  const multiplierVal = typeof gameState.multiplier === 'number' && !isNaN(gameState.multiplier) ? gameState.multiplier : 1;
+  if (multiplierVal > 1) {
     ctx.fillStyle = CONFIG.COLOR_TEAL;
     ctx.beginPath();
-    ctx.roundRect(panelX + 130, panelY + 70, 80, 28, 6);
+    ctx.roundRect(panelX + 170, panelY + 40, 70, 30, 6);
     ctx.fill();
-    ctx.fillStyle = CONFIG.COLOR_PANEL;
-    ctx.font = 'bold 14px system-ui, sans-serif';
-    ctx.fillText(`x${gameState.multiplier} CHAIN`, panelX + 138, panelY + 89);
+    ctx.fillStyle = CONFIG.COLOR_NAVY;
+    ctx.font = 'bold 15px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`x${multiplierVal}`, panelX + 205, panelY + 61);
+    ctx.textAlign = 'left';
   }
 
+  // --- LIVES (PAPER LANTERNS) ---
   ctx.fillStyle = CONFIG.COLOR_MUTED;
   ctx.font = '12px system-ui, sans-serif';
-  ctx.fillText(`Health: ${Math.max(0, gameState.health)} / 100`, panelX + 20, panelY + 135);
+  ctx.fillText('PAPER LANTERNS', panelX + 20, panelY + 105);
 
-  // Health bar
-  const barW = 200;
-  const barH = 10;
-  const healthRatio = Math.max(0, gameState.health) / 100;
-  ctx.fillStyle = '#1b263b';
-  ctx.beginPath();
-  ctx.roundRect(panelX + 20, panelY + 145, barW, barH, 5);
-  ctx.fill();
+  const lanternY = panelY + 115;
+  const livesVal = typeof gameState.lives === 'number' && !isNaN(gameState.lives) ? gameState.lives : CONFIG.INITIAL_LIVES;
+  for (let i = 0; i < CONFIG.INITIAL_LIVES; i++) {
+    const lx = panelX + 20 + i * 45;
+    const lit = i < livesVal;
+    
+    // Lantern hanger line
+    ctx.strokeStyle = CONFIG.COLOR_PANEL_BORDER;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(lx + 15, lanternY);
+    ctx.lineTo(lx + 15, lanternY + 10);
+    ctx.stroke();
 
-  ctx.fillStyle = healthRatio > 0.3 ? CONFIG.COLOR_TEAL : '#ef4444';
-  ctx.beginPath();
-  ctx.roundRect(panelX + 20, panelY + 145, barW * healthRatio, barH, 5);
-  ctx.fill();
+    // Lantern body
+    ctx.fillStyle = lit ? CONFIG.COLOR_LANTERN_LIT : CONFIG.COLOR_LANTERN_OFF;
+    ctx.strokeStyle = lit ? CONFIG.COLOR_GOLD : CONFIG.COLOR_MUTED;
+    ctx.lineWidth = lit ? 2 : 1;
+    ctx.beginPath();
+    ctx.roundRect(lx, lanternY + 10, 30, 36, 12);
+    ctx.fill();
+    ctx.stroke();
 
-  // --- CURRENT TYPED WORD BOX ---
+    // Lantern glow if lit
+    if (lit) {
+      ctx.shadowColor = CONFIG.COLOR_GOLD;
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = CONFIG.COLOR_CREAM;
+      ctx.fillRect(lx + 10, lanternY + 20, 10, 16);
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  // --- TIME REMAINING ---
   ctx.fillStyle = CONFIG.COLOR_MUTED;
   ctx.font = '12px system-ui, sans-serif';
-  ctx.fillText('CURRENT WORD (ENTER TO SUBMIT)', panelX + 20, panelY + 200);
+  ctx.fillText('TIME REMAINING', panelX + 20, panelY + 185);
+
+  const rawTime = typeof gameState.timeRemaining === 'number' && !isNaN(gameState.timeRemaining) ? gameState.timeRemaining : CONFIG.ROUND_DURATION;
+  const timeLeft = Math.max(0, Math.ceil(rawTime));
+  const mins = Math.floor(timeLeft / 60);
+  const secs = timeLeft % 60;
+  const timeStr = `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+
+  ctx.fillStyle = timeLeft <= 15 ? '#f87171' : CONFIG.COLOR_TEXT;
+  ctx.font = 'bold 24px system-ui, sans-serif';
+  ctx.fillText(timeStr, panelX + 20, panelY + 215);
+
+  // --- TYPED BUFFER BOX ---
+  ctx.fillStyle = CONFIG.COLOR_MUTED;
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText('CURRENT WORD', panelX + 20, panelY + 255);
 
   const boxX = panelX + 20;
-  const boxY = panelY + 215;
+  const boxY = panelY + 268;
   const boxW = 200;
   const boxH = 46;
 
   ctx.fillStyle = '#0b1329';
-  ctx.strokeStyle = currentTypedBuffer.length > 0 ? CONFIG.COLOR_TEAL : CONFIG.COLOR_PANEL_BORDER;
-  ctx.lineWidth = currentTypedBuffer.length > 0 ? 2 : 1;
+  ctx.strokeStyle = currentTypedBuffer && currentTypedBuffer.length > 0 ? CONFIG.COLOR_TEAL : CONFIG.COLOR_PANEL_BORDER;
+  ctx.lineWidth = currentTypedBuffer && currentTypedBuffer.length > 0 ? 2 : 1;
   ctx.beginPath();
   ctx.roundRect(boxX, boxY, boxW, boxH, 8);
   ctx.fill();
@@ -82,7 +117,7 @@ export function renderHUD(ctx, gameState, currentTypedBuffer) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   
-  const displayBuf = currentTypedBuffer.toUpperCase();
+  const displayBuf = (currentTypedBuffer || '').toUpperCase();
   ctx.fillText(displayBuf || 'Type letters...', boxX + 14, boxY + boxH / 2);
 
   // Blinking cursor
@@ -96,22 +131,24 @@ export function renderHUD(ctx, gameState, currentTypedBuffer) {
   // --- BEST WORD STAT ---
   ctx.fillStyle = CONFIG.COLOR_MUTED;
   ctx.font = '12px system-ui, sans-serif';
-  ctx.fillText('BEST WORD', panelX + 20, panelY + 295);
+  ctx.fillText('BEST WORD', panelX + 20, panelY + 338);
 
   ctx.fillStyle = CONFIG.COLOR_GOLD;
   ctx.font = 'bold 18px system-ui, sans-serif';
-  ctx.fillText(gameState.bestWord ? `${gameState.bestWord.toUpperCase()} (${gameState.bestWordLength}L)` : 'NONE', panelX + 20, panelY + 322);
+  const bestWordStr = gameState.bestWord ? `${gameState.bestWord.toUpperCase()} (${gameState.bestWordLength || gameState.bestWord.length}L)` : 'NONE';
+  ctx.fillText(bestWordStr, panelX + 20, panelY + 365);
 
   ctx.fillStyle = CONFIG.COLOR_MUTED;
   ctx.font = '12px system-ui, sans-serif';
-  ctx.fillText(`Words Formed: ${gameState.wordsFormedCount}`, panelX + 20, panelY + 360);
+  const wordsCount = typeof gameState.wordsFormedCount === 'number' && !isNaN(gameState.wordsFormedCount) ? gameState.wordsFormedCount : 0;
+  ctx.fillText(`Words Formed: ${wordsCount}`, panelX + 20, panelY + 398);
 
   // Message feedback or instructions
   ctx.fillStyle = CONFIG.COLOR_TEAL;
   ctx.font = '11px system-ui, sans-serif';
-  ctx.fillText('Chain Rule: share a letter with last word!', panelX + 20, panelY + 410);
-  ctx.fillText('Press ESC or Backspace to clear buffer.', panelX + 20, panelY + 432);
-  ctx.fillText('Type words from drifting rafts to score.', panelX + 20, panelY + 454);
+  ctx.fillText('Chain Rule: share a letter with last word!', panelX + 20, panelY + 428);
+  ctx.fillText('Press ESC or Backspace to clear buffer.', panelX + 20, panelY + 450);
+  ctx.fillText('Type words from drifting rafts to score.', panelX + 20, panelY + 472);
 }
 
 export function renderChainPanel(ctx, gameState, rafts) {
@@ -150,7 +187,8 @@ export function renderChainPanel(ctx, gameState, rafts) {
     // Show shared letters highlight preview if typing
     const sharedCount = getSharedLettersCount(gameState.currentTypedBuffer || '', gameState.lastWord);
     ctx.fillStyle = sharedCount > 0 ? CONFIG.COLOR_TEAL : CONFIG.COLOR_GOLD;
-    ctx.fillText(`(Share ≥ 1 letter · Multiplier: x${gameState.multiplier})`, panelX + 15, panelY + 40);
+    const mult = typeof gameState.multiplier === 'number' && !isNaN(gameState.multiplier) ? gameState.multiplier : 1;
+    ctx.fillText(`(Share ≥ 1 letter · Multiplier: x${mult})`, panelX + 15, panelY + 40);
   }
 
   // Draw Golden Thread connecting last word rafts if available
