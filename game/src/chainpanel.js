@@ -61,7 +61,7 @@ export function renderChainPanel(ctx, gameState, rafts) {
   // Chain multiplier status
   ctx.fillStyle = CONFIG.COLOR_TEAL;
   ctx.font = '12px system-ui, sans-serif';
-  ctx.fillText(gameState.multiplier > 1 ? `Chain Active! Multiplier: x${gameState.multiplier} (Score Doubled)` : 'Chain Ready &bull; Match any valid word to start', panelX + 16, panelY + 124);
+  ctx.fillText(gameState.multiplier > 1 ? `Chain Active! Multiplier: x${gameState.multiplier} (Score Doubled)` : 'Chain Ready · Match any valid word to start', panelX + 16, panelY + 124);
 
   // Draw Golden Thread connecting last word rafts to screen if available
   if (gameState.lastWordRafts && gameState.lastWordRafts.length > 0) {
