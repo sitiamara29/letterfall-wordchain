@@ -23,7 +23,7 @@ window.addEventListener('DOMContentLoaded', () => {
   ctx = canvas.getContext('2d');
 
   const urlParams = new URLSearchParams(window.location.search);
-  const staged = setupScreenshotMode(urlParams, gameState, worldManager.rafts);
+  const staged = setupScreenshotMode(urlParams, gameState, worldManager.rafts, particleManager);
 
   if (!staged) {
     gameState.state = 'title';
@@ -119,19 +119,13 @@ function onLifeLost(raft) {
   gameState.multiplier = 1;
   gameState.lastWord = '';
   gameState.lastWordRafts = [];
-
-  particleManager.spawnScorePopup(raft.x + raft.width / 2, CONFIG.WATERFALL_Y - 10, '-1 LIFE');
-
-  if (gameState.lives <= 0) {
-    gameState.lives = 0;
-    gameState.state = 'over';
-  }
 }
 
 // --- MAIN GAME LOOP ---
-let lastTime = performance.now();
+let lastTime = 0;
 
 function gameLoop(timestamp) {
+  if (!lastTime) lastTime = timestamp;
   const dt = Math.min(0.1, (timestamp - lastTime) / 1000);
   lastTime = timestamp;
 

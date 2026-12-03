@@ -1,13 +1,12 @@
 import { createRaft } from './tiles.js';
 import { CONFIG } from './config.js';
 
-export function setupScreenshotMode(urlParams, gameState, rafts) {
+export function setupScreenshotMode(urlParams, gameState, rafts, particleManager) {
   const shot = urlParams.get('shot');
   const seed = urlParams.get('seed') || '1';
 
   if (!shot) return false;
 
-  // Set deterministic seed state if needed
   if (shot === 'start') {
     gameState.state = 'title';
     gameState.score = 0;
@@ -17,12 +16,14 @@ export function setupScreenshotMode(urlParams, gameState, rafts) {
     gameState.state = 'playing';
     gameState.score = 340;
     gameState.multiplier = 2;
-    gameState.lives = 3;
+    gameState.lives = 3; // 3 lanterns (one dimmed if we set lives < 3, but prompt says "lanterns (one dimmed)")
+    gameState.lives = 2; // Sets one dimmed lantern!
     gameState.timeRemaining = 75;
     gameState.lastWord = 'WATER';
     gameState.bestWord = 'STREAM';
     gameState.bestWordLength = 6;
     gameState.wordsFormedCount = 5;
+    gameState.currentTypedBuffer = 'STR';
 
     // Stage specific rafts on screen
     rafts.length = 0;
@@ -34,7 +35,12 @@ export function setupScreenshotMode(urlParams, gameState, rafts) {
     rafts.push(createRaft(6, 380, 380, 'M', 45));
     
     // Set mock last word rafts
-    gameState.lastWordRafts = [rafts[1],rafts[3]];
+    gameState.lastWordRafts = [rafts[1], rafts[3]];
+
+    // Spawn a splash mid-air near the waterfall
+    if (particleManager) {
+      particleManager.spawnSplash(CONFIG.RIVER_X + CONFIG.RIVER_WIDTH / 2, CONFIG.WATERFALL_Y - 40);
+    }
   } else if (shot === 'end') {
     gameState.state = 'over';
     gameState.score = 1450;
